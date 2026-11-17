@@ -51,7 +51,7 @@ class App extends Webappuser
 
   protected function action_checkusername()
   {
-    $found = $this->DB->query_value("select count(*) from user where username='{$this->VAR['username']}'");
+    $found = $this->DB->query_value("select count(*) from user where username=?", $this->VAR['username']);
     #$found = $this->authenicator->username_exists($this->VAR['username'], 'user');
     if($found) $result = 'duplicate'; else $result = 'ok';
 
@@ -89,7 +89,7 @@ class App extends Webappuser
 
     if($this->config('confirm_registration')):
       $obj->set('active', 0);
-      $token = md5(uniqid());
+      $token = md5(random_bytes(32));
       $obj->set('usersettings', ['email' => $data['email'], 'token' => $token]);
 
       $prot = $_SERVER['HTTPS'] == 'on' ? 'https' : 'http';
@@ -127,7 +127,7 @@ $prot://{$_SERVER['SERVER_NAME']}/user_register/confirm/{$data['username']}/$tok
     if(is_object($obj) && $obj->get('id')):
       $token = $obj->get('usersettings', 'token');
 
-      if($token == $this->VAR['token']):
+      if($token !== null && $token == $this->VAR['token']):
         $obj->set('active', 1);
         $obj->del('usersettings', 'token');
         $obj->update();
@@ -167,7 +167,7 @@ $prot://{$_SERVER['SERVER_NAME']}/user_register/confirm/{$data['username']}/$tok
     if($error || filter_var($email, FILTER_VALIDATE_EMAIL) === false)
       $this->raise_error($this->t('username or Email not found'), '/user_register/resetpassword');
 
-    $token = md5(uniqid());
+    $token = md5(random_bytes(32));
     $obj->set('usersettings', 'pwdtoken', $token);
     $obj->update();
 
@@ -224,7 +224,7 @@ $prot://{$_SERVER['SERVER_NAME']}/user_register/resetpasswordconfirm/{$this->VAR
     if(is_object($obj) && $obj->get('id')):
       $token = $obj->get('usersettings', 'pwdtoken');
 
-      if($token == $this->VAR['token']):
+      if($token !== null && $token == $this->VAR['token']):
         $password = $this->VAR['password'];
         $obj->set('password', $this->encrypt($password));
         $obj->del('usersettings', 'pwdtoken');
