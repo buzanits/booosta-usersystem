@@ -16,6 +16,14 @@ class App extends Webappadmin
   public $translator_dir = 'vendor/booosta/usersystem';
   public $translator_merge = true;
 
+  protected function safe_backpage($bp)
+  {
+    if(!is_string($bp) || $bp === '' || strlen($bp) > 255) return null;
+    if(!preg_match('#^[A-Za-z0-9_][A-Za-z0-9_./?=&%-]*$#', $bp)) return null;
+    if(strpos($bp, '//') !== false || strpos($bp, '..') !== false) return null;
+    return $bp;
+  }
+
   protected function action_default()
   {
     if(method_exists($this, 'before_login')) $this->before_login();
@@ -31,7 +39,8 @@ class App extends Webappadmin
     unset($this->VAR['password']);  // remove password from memory after usage
     $user = $this->makeInstance("\\booosta\\usersystem\\adminuser", $this->VAR['username'], $password, $param);
 
-    if($this->VAR['backpage']) $this->backpage = $this->base_dir . $this->VAR['backpage'];
+    $safe_backpage = $this->safe_backpage($this->VAR['backpage']);
+    if($safe_backpage) $this->backpage = $this->base_dir . $safe_backpage;
     elseif($this->index) $this->backpage = $this->index;
     #elseif($this->index) $this->backpage = $this->base_dir . $this->index;
     else $this->backpage = 'vendor/booosta/usersystem/adminuser.php';
